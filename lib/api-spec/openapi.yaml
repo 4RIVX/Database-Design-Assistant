@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: designs
+    description: Database design operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,123 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /designs/generate:
+    post:
+      operationId: generateDesign
+      tags: [designs]
+      summary: Generate a database schema from requirements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateDesignBody"
+      responses:
+        "200":
+          description: Generated schema
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatabaseDesign"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /designs:
+    get:
+      operationId: listDesigns
+      tags: [designs]
+      summary: List all saved designs
+      responses:
+        "200":
+          description: List of designs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavedDesign"
+
+    post:
+      operationId: saveDesign
+      tags: [designs]
+      summary: Save a database design
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveDesignBody"
+      responses:
+        "201":
+          description: Design saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedDesign"
+
+  /designs/{id}:
+    get:
+      operationId: getDesign
+      tags: [designs]
+      summary: Get a saved design by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Design found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedDesign"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deleteDesign
+      tags: [designs]
+      summary: Delete a saved design
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /designs/stats:
+    get:
+      operationId: getDesignStats
+      tags: [designs]
+      summary: Get design statistics
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DesignStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +153,159 @@ components:
       required:
         - status
 
+    GenerateDesignBody:
+      type: object
+      properties:
+        requirements:
+          type: string
+          description: Natural language description of database requirements
+      required:
+        - requirements
+
+    DatabaseColumn:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        constraints:
+          type: array
+          items:
+            type: string
+      required:
+        - name
+        - type
+        - constraints
+
+    DatabaseTable:
+      type: object
+      properties:
+        name:
+          type: string
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/DatabaseColumn"
+        primaryKey:
+          type: string
+        indexes:
+          type: array
+          items:
+            type: string
+      required:
+        - name
+        - columns
+        - primaryKey
+        - indexes
+
+    Relationship:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [one-to-one, one-to-many, many-to-many]
+        from:
+          type: string
+        to:
+          type: string
+        description:
+          type: string
+      required:
+        - type
+        - from
+        - to
+        - description
+
+    DatabaseDesign:
+      type: object
+      properties:
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/DatabaseTable"
+        relationships:
+          type: array
+          items:
+            $ref: "#/components/schemas/Relationship"
+        sqlCommands:
+          type: object
+          properties:
+            createStatements:
+              type: array
+              items:
+                type: string
+            sampleQueries:
+              type: array
+              items:
+                type: string
+          required:
+            - createStatements
+            - sampleQueries
+      required:
+        - tables
+        - relationships
+        - sqlCommands
+
+    SaveDesignBody:
+      type: object
+      properties:
+        name:
+          type: string
+        requirements:
+          type: string
+        design:
+          $ref: "#/components/schemas/DatabaseDesign"
+      required:
+        - name
+        - requirements
+        - design
+
+    SavedDesign:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        requirements:
+          type: string
+        design:
+          $ref: "#/components/schemas/DatabaseDesign"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - requirements
+        - design
+        - createdAt
+        - updatedAt
+
+    DesignStats:
+      type: object
+      properties:
+        totalDesigns:
+          type: integer
+        totalTables:
+          type: integer
+        recentDesigns:
+          type: array
+          items:
+            $ref: "#/components/schemas/SavedDesign"
+      required:
+        - totalDesigns
+        - totalTables
+        - recentDesigns
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

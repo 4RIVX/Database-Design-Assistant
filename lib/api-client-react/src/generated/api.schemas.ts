@@ -8,3 +8,73 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface GenerateDesignBody {
+  /** Natural language description of database requirements */
+  requirements: string;
+}
+
+export interface DatabaseColumn {
+  name: string;
+  type: string;
+  constraints: string[];
+}
+
+export interface DatabaseTable {
+  name: string;
+  columns: DatabaseColumn[];
+  primaryKey: string;
+  indexes: string[];
+}
+
+export type RelationshipType =
+  (typeof RelationshipType)[keyof typeof RelationshipType];
+
+export const RelationshipType = {
+  "one-to-one": "one-to-one",
+  "one-to-many": "one-to-many",
+  "many-to-many": "many-to-many",
+} as const;
+
+export interface Relationship {
+  type: RelationshipType;
+  from: string;
+  to: string;
+  description: string;
+}
+
+export type DatabaseDesignSqlCommands = {
+  createStatements: string[];
+  sampleQueries: string[];
+};
+
+export interface DatabaseDesign {
+  tables: DatabaseTable[];
+  relationships: Relationship[];
+  sqlCommands: DatabaseDesignSqlCommands;
+}
+
+export interface SaveDesignBody {
+  name: string;
+  requirements: string;
+  design: DatabaseDesign;
+}
+
+export interface SavedDesign {
+  id: number;
+  name: string;
+  requirements: string;
+  design: DatabaseDesign;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DesignStats {
+  totalDesigns: number;
+  totalTables: number;
+  recentDesigns: SavedDesign[];
+}
+
+export interface ErrorResponse {
+  error: string;
+}

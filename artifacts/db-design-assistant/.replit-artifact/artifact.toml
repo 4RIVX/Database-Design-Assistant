@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Database Design Assistant"
+version = "1.0.0"
+id = "artifacts/db-design-assistant"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24843
+
+[services.development]
+run = "pnpm --filter @workspace/db-design-assistant run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/db-design-assistant", "run", "build" ]
+publicDir = "artifacts/db-design-assistant/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24843"
+BASE_PATH = "/"

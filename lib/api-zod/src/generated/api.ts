@@ -14,3 +14,212 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Generate a database schema from requirements
+ */
+export const GenerateDesignBody = zod.object({
+  requirements: zod
+    .string()
+    .describe("Natural language description of database requirements"),
+});
+
+export const GenerateDesignResponse = zod.object({
+  tables: zod.array(
+    zod.object({
+      name: zod.string(),
+      columns: zod.array(
+        zod.object({
+          name: zod.string(),
+          type: zod.string(),
+          constraints: zod.array(zod.string()),
+        }),
+      ),
+      primaryKey: zod.string(),
+      indexes: zod.array(zod.string()),
+    }),
+  ),
+  relationships: zod.array(
+    zod.object({
+      type: zod.enum(["one-to-one", "one-to-many", "many-to-many"]),
+      from: zod.string(),
+      to: zod.string(),
+      description: zod.string(),
+    }),
+  ),
+  sqlCommands: zod.object({
+    createStatements: zod.array(zod.string()),
+    sampleQueries: zod.array(zod.string()),
+  }),
+});
+
+/**
+ * @summary List all saved designs
+ */
+export const ListDesignsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  requirements: zod.string(),
+  design: zod.object({
+    tables: zod.array(
+      zod.object({
+        name: zod.string(),
+        columns: zod.array(
+          zod.object({
+            name: zod.string(),
+            type: zod.string(),
+            constraints: zod.array(zod.string()),
+          }),
+        ),
+        primaryKey: zod.string(),
+        indexes: zod.array(zod.string()),
+      }),
+    ),
+    relationships: zod.array(
+      zod.object({
+        type: zod.enum(["one-to-one", "one-to-many", "many-to-many"]),
+        from: zod.string(),
+        to: zod.string(),
+        description: zod.string(),
+      }),
+    ),
+    sqlCommands: zod.object({
+      createStatements: zod.array(zod.string()),
+      sampleQueries: zod.array(zod.string()),
+    }),
+  }),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListDesignsResponse = zod.array(ListDesignsResponseItem);
+
+/**
+ * @summary Save a database design
+ */
+export const SaveDesignBody = zod.object({
+  name: zod.string(),
+  requirements: zod.string(),
+  design: zod.object({
+    tables: zod.array(
+      zod.object({
+        name: zod.string(),
+        columns: zod.array(
+          zod.object({
+            name: zod.string(),
+            type: zod.string(),
+            constraints: zod.array(zod.string()),
+          }),
+        ),
+        primaryKey: zod.string(),
+        indexes: zod.array(zod.string()),
+      }),
+    ),
+    relationships: zod.array(
+      zod.object({
+        type: zod.enum(["one-to-one", "one-to-many", "many-to-many"]),
+        from: zod.string(),
+        to: zod.string(),
+        description: zod.string(),
+      }),
+    ),
+    sqlCommands: zod.object({
+      createStatements: zod.array(zod.string()),
+      sampleQueries: zod.array(zod.string()),
+    }),
+  }),
+});
+
+/**
+ * @summary Get a saved design by ID
+ */
+export const GetDesignParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetDesignResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  requirements: zod.string(),
+  design: zod.object({
+    tables: zod.array(
+      zod.object({
+        name: zod.string(),
+        columns: zod.array(
+          zod.object({
+            name: zod.string(),
+            type: zod.string(),
+            constraints: zod.array(zod.string()),
+          }),
+        ),
+        primaryKey: zod.string(),
+        indexes: zod.array(zod.string()),
+      }),
+    ),
+    relationships: zod.array(
+      zod.object({
+        type: zod.enum(["one-to-one", "one-to-many", "many-to-many"]),
+        from: zod.string(),
+        to: zod.string(),
+        description: zod.string(),
+      }),
+    ),
+    sqlCommands: zod.object({
+      createStatements: zod.array(zod.string()),
+      sampleQueries: zod.array(zod.string()),
+    }),
+  }),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a saved design
+ */
+export const DeleteDesignParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Get design statistics
+ */
+export const GetDesignStatsResponse = zod.object({
+  totalDesigns: zod.number(),
+  totalTables: zod.number(),
+  recentDesigns: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      requirements: zod.string(),
+      design: zod.object({
+        tables: zod.array(
+          zod.object({
+            name: zod.string(),
+            columns: zod.array(
+              zod.object({
+                name: zod.string(),
+                type: zod.string(),
+                constraints: zod.array(zod.string()),
+              }),
+            ),
+            primaryKey: zod.string(),
+            indexes: zod.array(zod.string()),
+          }),
+        ),
+        relationships: zod.array(
+          zod.object({
+            type: zod.enum(["one-to-one", "one-to-many", "many-to-many"]),
+            from: zod.string(),
+            to: zod.string(),
+            description: zod.string(),
+          }),
+        ),
+        sqlCommands: zod.object({
+          createStatements: zod.array(zod.string()),
+          sampleQueries: zod.array(zod.string()),
+        }),
+      }),
+      createdAt: zod.coerce.date(),
+      updatedAt: zod.coerce.date(),
+    }),
+  ),
+});

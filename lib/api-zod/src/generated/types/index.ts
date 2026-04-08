@@ -6,4 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./databaseColumn";
+export * from "./databaseDesign";
+export * from "./databaseDesignSqlCommands";
+export * from "./databaseTable";
+export * from "./designStats";
+export * from "./errorResponse";
+export * from "./generateDesignBody";
 export * from "./healthStatus";
+export * from "./relationship";
+export * from "./relationshipType";
+export * from "./savedDesign";
+export * from "./saveDesignBody";

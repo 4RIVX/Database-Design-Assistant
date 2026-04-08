@@ -5,18 +5,29 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  DatabaseDesign,
+  DesignStats,
+  ErrorResponse,
+  GenerateDesignBody,
+  HealthStatus,
+  SaveDesignBody,
+  SavedDesign,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -92,6 +103,497 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Generate a database schema from requirements
+ */
+export const getGenerateDesignUrl = () => {
+  return `/api/designs/generate`;
+};
+
+export const generateDesign = async (
+  generateDesignBody: GenerateDesignBody,
+  options?: RequestInit,
+): Promise<DatabaseDesign> => {
+  return customFetch<DatabaseDesign>(getGenerateDesignUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generateDesignBody),
+  });
+};
+
+export const getGenerateDesignMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateDesign>>,
+    TError,
+    { data: BodyType<GenerateDesignBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateDesign>>,
+  TError,
+  { data: BodyType<GenerateDesignBody> },
+  TContext
+> => {
+  const mutationKey = ["generateDesign"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateDesign>>,
+    { data: BodyType<GenerateDesignBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateDesign(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateDesignMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateDesign>>
+>;
+export type GenerateDesignMutationBody = BodyType<GenerateDesignBody>;
+export type GenerateDesignMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Generate a database schema from requirements
+ */
+export const useGenerateDesign = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateDesign>>,
+    TError,
+    { data: BodyType<GenerateDesignBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateDesign>>,
+  TError,
+  { data: BodyType<GenerateDesignBody> },
+  TContext
+> => {
+  return useMutation(getGenerateDesignMutationOptions(options));
+};
+
+/**
+ * @summary List all saved designs
+ */
+export const getListDesignsUrl = () => {
+  return `/api/designs`;
+};
+
+export const listDesigns = async (
+  options?: RequestInit,
+): Promise<SavedDesign[]> => {
+  return customFetch<SavedDesign[]>(getListDesignsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListDesignsQueryKey = () => {
+  return [`/api/designs`] as const;
+};
+
+export const getListDesignsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDesigns>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listDesigns>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListDesignsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listDesigns>>> = ({
+    signal,
+  }) => listDesigns({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDesigns>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListDesignsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDesigns>>
+>;
+export type ListDesignsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all saved designs
+ */
+
+export function useListDesigns<
+  TData = Awaited<ReturnType<typeof listDesigns>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listDesigns>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDesignsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save a database design
+ */
+export const getSaveDesignUrl = () => {
+  return `/api/designs`;
+};
+
+export const saveDesign = async (
+  saveDesignBody: SaveDesignBody,
+  options?: RequestInit,
+): Promise<SavedDesign> => {
+  return customFetch<SavedDesign>(getSaveDesignUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(saveDesignBody),
+  });
+};
+
+export const getSaveDesignMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveDesign>>,
+    TError,
+    { data: BodyType<SaveDesignBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveDesign>>,
+  TError,
+  { data: BodyType<SaveDesignBody> },
+  TContext
+> => {
+  const mutationKey = ["saveDesign"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveDesign>>,
+    { data: BodyType<SaveDesignBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return saveDesign(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveDesignMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveDesign>>
+>;
+export type SaveDesignMutationBody = BodyType<SaveDesignBody>;
+export type SaveDesignMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Save a database design
+ */
+export const useSaveDesign = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveDesign>>,
+    TError,
+    { data: BodyType<SaveDesignBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveDesign>>,
+  TError,
+  { data: BodyType<SaveDesignBody> },
+  TContext
+> => {
+  return useMutation(getSaveDesignMutationOptions(options));
+};
+
+/**
+ * @summary Get a saved design by ID
+ */
+export const getGetDesignUrl = (id: number) => {
+  return `/api/designs/${id}`;
+};
+
+export const getDesign = async (
+  id: number,
+  options?: RequestInit,
+): Promise<SavedDesign> => {
+  return customFetch<SavedDesign>(getGetDesignUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDesignQueryKey = (id: number) => {
+  return [`/api/designs/${id}`] as const;
+};
+
+export const getGetDesignQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDesign>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDesign>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDesignQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDesign>>> = ({
+    signal,
+  }) => getDesign(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getDesign>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetDesignQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDesign>>
+>;
+export type GetDesignQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a saved design by ID
+ */
+
+export function useGetDesign<
+  TData = Awaited<ReturnType<typeof getDesign>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDesign>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDesignQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Delete a saved design
+ */
+export const getDeleteDesignUrl = (id: number) => {
+  return `/api/designs/${id}`;
+};
+
+export const deleteDesign = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteDesignUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteDesignMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDesign>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteDesign>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteDesign"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteDesign>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteDesign(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteDesignMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteDesign>>
+>;
+
+export type DeleteDesignMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a saved design
+ */
+export const useDeleteDesign = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDesign>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteDesign>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteDesignMutationOptions(options));
+};
+
+/**
+ * @summary Get design statistics
+ */
+export const getGetDesignStatsUrl = () => {
+  return `/api/designs/stats`;
+};
+
+export const getDesignStats = async (
+  options?: RequestInit,
+): Promise<DesignStats> => {
+  return customFetch<DesignStats>(getGetDesignStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDesignStatsQueryKey = () => {
+  return [`/api/designs/stats`] as const;
+};
+
+export const getGetDesignStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDesignStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDesignStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDesignStatsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDesignStats>>> = ({
+    signal,
+  }) => getDesignStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDesignStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDesignStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDesignStats>>
+>;
+export type GetDesignStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get design statistics
+ */
+
+export function useGetDesignStats<
+  TData = Awaited<ReturnType<typeof getDesignStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDesignStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDesignStatsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
